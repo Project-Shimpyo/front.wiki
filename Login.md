@@ -248,3 +248,268 @@ export default function LoginModal({ isToReservationCheck, redirectPath }: Login
   ```
 </details>
 
+### ✔ 소셜 로그인(네이버, 구글)
+
+* OAUTH2.0
+* Resource Server에서 정보를 받고 추가 정보를 받음(닉네임,휴대폰)
+
+### Code
+
+<details>
+  <summary>{SOCIAL}Login.tsx</summary>
+
+  ```typescript
+//구글 소셜 
+export default function GoogleSocialLogin() {
+  const login = () => {
+    window.location.href = `${API_URL}${GOOGLE_SOCIAL_LOGOIN_PATH}`;
+  };
+
+  return <SocialButton onClick={login} containerColor="#F4F4F4" icon={FcGoogle} label="구글 로그인" />;
+}
+
+//네이버 소셜
+export default function NaverLogin() {
+  const naverButtonClickHandler = () => {
+    window.location.href = `${API_URL}${NAVER_SOCIAL_LOGOIN_PATH}`;
+  };
+  return (
+    <>
+      {/* <div ref={naverRef} style={{ display: 'none' }} id="naverIdLogin"></div> */}
+      <SocialButton
+        onClick={naverButtonClickHandler}
+        iconColor="#FFFFFF"
+        containerColor="#17B75E"
+        icon={SiNaver}
+        label="네이버 로그인"
+      />
+    </>
+  );
+}
+
+  ```
+</details>
+
+<details>
+  <summary>SocialAddInfoMain.tsx</summary>
+
+  ```typescript
+interface IResultData {
+  accessToken: string;
+}
+
+export default function SocialAddInfoMain() {
+  const [searchParams] = useSearchParams();
+  const navigation = useNavigate();
+  const { isLoading, responseData, sendRequest } = useHttpRequest<IResultData>();
+  const [isPhoneValid, setIsPhoneValid] = useState(false);
+  const [isNicknameValid, setIsNicknameValid] = useState(false);
+  const [nicknameValue, setNicknameValue] = useRecoilState(nicknameValueAtom);
+  const [phoneValue, setPhoneValue] = useRecoilState(phoneValueAtom);
+  const setAccessToken = useSetRecoilState(accessTokenAtom);
+  const isValid = isNicknameValid && isPhoneValid;
+
+  const getNicknameValid = (valid: boolean) => {
+    setIsNicknameValid(valid);
+  };
+
+  const getPhoneValid = (valid: boolean) => {
+    setIsPhoneValid(valid);
+  };
+
+  const handleSubmitUserInfo = async () => {
+    const userId = searchParams.get('user_id');
+    if (userId) {
+      await sendRequest({
+        url: `${SOCIAL_ADDITIONAL_INFO_API_PATH}`,
+        body: { id: userId, nickname: nicknameValue, phoneNumber: phoneValue },
+        method: 'POST',
+      });
+    }
+  };
+
+  const initialState = () => {
+    setNicknameValue('');
+    setPhoneValue('');
+  };
+
+  useEffect(() => {
+    if (!responseData) return;
+
+    if (responseData.isSuccess) {
+      initialState();
+      setAccessToken(responseData.result.accessToken);
+      navigation('/');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [responseData]);
+
+  ```
+</details>
+
+
+### ✔ Id찾기
+
+* 휴대폰을 통한 ID찾기
+### Code
+<details>
+  <summary>IdFindModal.tsx</summary>
+
+  ```typescript
+interface IEmailData {
+  email: string;
+}
+
+export default function IdFindModal() {
+  const [phoneValue, setPhoneValue] = useState('');
+  const [codeValue, setCodeValue] = useState('');
+  const {
+    codeNumberError,
+    codeNumberErrorMessage,
+    handleSubmitConfirmNumber,
+    handleValidityPhone,
+    isPhoneOk,
+    phoneError,
+    phoneErrorMessage,
+    sendCodeNumberButtonText,
+    initialState: hookStateInitial,
+  } = usePhoneCertification({ phoneValue, codeValue, isUser: true });
+  const { responseData: emailResponseData, sendRequest: emailSendRequest } = useHttpRequest<IEmailData>();
+
+  const [isIdFindModalOpen, setIsIdFindModalOpen] = useRecoilState(idFindModalAtom);
+  const [getEmailValue, setGetEmailValue] = useState('');
+  const [isOkay, setIsOkay] = useState(false);
+
+  const onPhoneValueChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target;
+    setPhoneValue(value);
+  };
+
+  const onCodeValueChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target;
+    setCodeValue(value);
+  };
+
+  const handleSendConfrimNumber = async () => {
+    handleValidityPhone();
+  };
+
+  const getEmailValueHandler = async () => {
+    const isCodeOk = handleSubmitConfirmNumber();
+    if (!isCodeOk) return;
+    await emailSendRequest({ url: `${FIND_EMAIL_API_PATH}?phoneNumber=${phoneValue}` });
+  };
+
+  const initialState = () => {
+    setPhoneValue('');
+    setCodeValue('');
+    hookStateInitial();
+  };
+
+  useEffect(() => {
+    if (!emailResponseData) return;
+
+    if (emailResponseData.isSuccess) {
+      setGetEmailValue(emailResponseData.result.email);
+      setIsOkay(true);
+    }
+  }, [emailResponseData]);
+
+  ```
+</details>
+
+
+### ✔ 비번 재설정
+
+* 휴대폰을 통한 비밀번호 재설정
+### Code
+
+<details>
+  <summary>PasswordFindModal.tsx</summary>
+
+  ```typescript
+export default function PasswordFindModal() {
+  const [phoneValue, setPhoneValue] = useState('');
+  const [codeValue, setCodeValue] = useState('');
+
+  const {
+    codeNumberError,
+    codeNumberErrorMessage,
+    isPhoneOk,
+    handleSubmitConfirmNumber,
+    handleValidityPhone,
+    phoneError,
+    phoneErrorMessage,
+    sendCodeNumberButtonText,
+    initialState: hookStateInitial,
+  } = usePhoneCertification({ phoneValue, codeValue, isUser: true });
+  const { responseData: resetPWDResponseData, sendRequest: resetPWDSendRequest } = useHttpRequest();
+
+  const [isPasswordValid, setIsPasswordValid] = useState(false);
+  const [isConfirmPasswordValid, setIsConfirmPasswordValid] = useState(false);
+
+  const [isPasswordFindModalOpen, setIsPasswordFindModalOpen] = useRecoilState(passwordFindModalAtom);
+  const [passwordValue, setPasswordValue] = useRecoilState(passwordValueAtom);
+  const [confirmPasswordValue, setConfirmPasswordValue] = useRecoilState(confirmPasswordValueAtom);
+
+  const isValid = isPasswordValid && isConfirmPasswordValid;
+
+  const onPhoneValueChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target;
+    setPhoneValue(value);
+  };
+
+  const onCodeValueChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target;
+    setCodeValue(value);
+  };
+
+  const handleGetPasswordValid = (valid: boolean) => {
+    setIsPasswordValid(valid);
+  };
+
+  const handleGetConfirmPasswordValid = (valid: boolean) => {
+    setIsConfirmPasswordValid(valid);
+  };
+
+  const handleSendConfrimNumber = () => {
+    handleValidityPhone();
+  };
+
+  const handleClickConfirmButton = async () => {
+    const isValueOk = handleSubmitConfirmNumber();
+    if (!isValueOk) return;
+    if (!isValid) return;
+
+    await resetPWDSendRequest({
+      url: RESET_PASSWORD_API_PATH,
+      method: 'PATCH',
+      body: { phoneNumber: phoneValue, password: passwordValue },
+    });
+  };
+
+  const initialState = () => {
+    setIsPasswordValid(false);
+    setIsConfirmPasswordValid(false);
+    setPhoneValue('');
+    setCodeValue('');
+    hookStateInitial();
+    setPasswordValue('');
+    setConfirmPasswordValue('');
+  };
+
+  useEffect(() => {
+    if (!resetPWDResponseData) return;
+
+    if (resetPWDResponseData.isSuccess) {
+      setIsPasswordFindModalOpen(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetPWDResponseData]);
+
+  ```
+</details>
+
+
+
+
