@@ -13,13 +13,13 @@ import useHttpRequest from '../hooks/useHttpRequest';
 import { MAIN_PAGE_HOME_LIST_API_PATH } from '../constants/api/homeListApi';
 
 function Main() {
-//메인 페이지 데이터 요청
   const location = useLocation();
   const isSearchPage = location.pathname.includes('/search/');
   const [page, setPage] = useState(0);
   const [nextData, setNextData] = useState(true)
   const { responseData, sendRequest} = useHttpRequest();
 
+//메인 페이지 데이터 요청
   useEffect(() => {
     if (nextData && !isSearchPage)
       sendRequest({
