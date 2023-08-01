@@ -81,6 +81,7 @@ useEffect(() => {
 </details>
 
 ### ✔❤ 클릭시 관심 숙소 저장
+* 관심 숙소로 등록 후에 관심 숙소 페이지에 확인 가능.
 
 <details>
   <summary>ToggleFavorite.tsx</summary>
