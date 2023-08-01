@@ -113,10 +113,10 @@ export default function NewSideBox({ houseName, houseId, setAlertOpen, setAlertM
 </details>
 
 ### ✔해당 숙소 예약 및 결제
-*포트원 라이브러리를 이용해 KG이니시스, KAKAO Pay를 이용한 결제 가능
-*회원 결제, 비회원 결제 구분
-*결제 이후 백엔드로 데이터를 보내 결제 검증
-*테스트 결제만 가능
+* 포트원 라이브러리를 이용해 KG이니시스, KAKAO Pay를 이용한 결제 가능
+* 회원 결제, 비회원 결제 구분
+* 결제 이후 백엔드로 데이터를 보내 결제 검증
+* 테스트 결제만 가능
 
 <details>
   <summary>PaymentInfoBox.tsx</summary>
