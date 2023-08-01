@@ -76,6 +76,57 @@ useEffect(() => {
         }
       })
   }, [page])
+}
+  ```
+</details>
 
+### ✔❤ 클릭시 관심 숙소 저장
+
+<details>
+  <summary>ToggleFavorite.tsx</summary>
+
+  ```typescript
+import useAuthorizedRequest from "../../../hooks/useAuthorizedRequest";
+import { WISHLIST_API_PATH } from "../../../constants/api/homeListApi";
+
+interface ToggleFavoriteProps {
+    houseId: number
+}
+
+interface ResultData {
+    accessToken: string;
+}
+
+const ToggleFavorite = ({ houseId }: ToggleFavoriteProps) => {
+    const { responseData, sendRequest } = useAuthorizedRequest<ResultData>({
+        onUnauthorized: handleUnAutorization,
+    });
+
+//관심 숙소 등록 요청
+const handleClick = async (event: React.MouseEvent<HTMLElement>) => {
+        event.stopPropagation()
+        if (!loginState) {
+            setLoginModal(true)
+            return
+        }
+        if (!favorite) {
+            await sendRequest({
+                url: `${WISHLIST_API_PATH}`,
+                method: "POST",
+                withCredentials: true,
+                body: {
+                    houseId: houseId
+                }
+            });
+        } else {
+            await sendRequest({
+                url: `${WISHLIST_API_PATH}/${houseId}`,
+                method: "DELETE",
+                withCredentials: true,
+            });
+        }
+        setFavorite((prevState) => !prevState)
+    };
+}
   ```
 </details>
