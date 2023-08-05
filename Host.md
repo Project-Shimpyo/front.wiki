@@ -5,7 +5,7 @@
 
 
 <details>
-  <summary>detail.tsx</summary>
+  <summary></summary>
 
   ```typescript
 
@@ -16,7 +16,7 @@
 * 
 
 <details>
-  <summary>NewSideBox.tsx</summary>
+  <summary></summary>
 
   ```typescript
 
