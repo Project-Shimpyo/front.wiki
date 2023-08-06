@@ -224,6 +224,8 @@ export function useMediaQuery(query: string): boolean {
   ```
 </details>
 
+<br>
+
 ## ✔ 숙소별 예약 객실 현황 조회
 * 예약 상태 필터링 (예약 완료, 사용 중, 이용 완료)
 * 예약 내역 리스트 (테이블)
