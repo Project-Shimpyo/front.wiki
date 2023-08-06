@@ -1,12 +1,12 @@
-## 📌 주요 기능
+# 📌 주요 기능
 
-### ✔ 등록된 숙소 조회
+## ✔ 등록된 숙소 조회
 * 숙소 종류 필터링 (게스트 하우스, 호텔, 모텔, 펜션)
 * 개별 숙소 클릭 시 
    *  숙소 삭제 - REST API - delete요청
    *  숙소 디테일 페이지 이동, 숙소 수정 페이지 이동 - react-router-dom 라이브러리의 useNavigate hook을 통한 페이지 이동
 
-#### Code
+### Code
 <details>
   <summary>AccommodationFilter.tsx</summary>
 
