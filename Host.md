@@ -147,12 +147,12 @@ export default function AccommodationOption({ houseId, onClick }: AccommodationO
 
 <br>
 
-### ✔ 숙소 등록 버튼
+## ✔ 숙소 등록 버튼
 * react-router-dom 라이브러리의 useNavigate hook을 통한 페이지 이동
 * recoil의 useResetRecoilState으로 전역 상태 값을 default 값으로 초기화 (전역 상태로 관리하고 있던 숙소 관련 데이터 초기화)
 * useMediaQuery 커스텀 훅을 사용하여 반응형 버튼 구현
 
-#### Code
+### Code
 <details>
   <summary>AccommodationRegistrationButton.tsx</summary>
 
@@ -224,12 +224,12 @@ export function useMediaQuery(query: string): boolean {
   ```
 </details>
 
-### ✔ 숙소별 예약 객실 현황 조회
+## ✔ 숙소별 예약 객실 현황 조회
 * 예약 상태 필터링 (예약 완료, 사용 중, 이용 완료)
 * 예약 내역 리스트 (테이블)
 * Pagination (페이지네이션) - 쿼리스트링(페이지수, 예약상태)을 활용한 API 통신
 
-#### Code
+### Code
 <details>
   <summary>RoomFilter.tsx</summary>
 
