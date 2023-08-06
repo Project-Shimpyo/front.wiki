@@ -6,7 +6,7 @@
    *  숙소 삭제 - REST API - delete요청
    *  숙소 디테일 페이지 이동, 숙소 수정 페이지 이동 - react-router-dom 라이브러리의 useNavigate hook을 통한 페이지 이동
 
-#### CODE
+#### Code
 <details>
   <summary>AccommodationFilter.tsx</summary>
 
@@ -152,6 +152,7 @@ export default function AccommodationOption({ houseId, onClick }: AccommodationO
 * recoil의 useResetRecoilState으로 전역 상태 값을 default 값으로 초기화 (전역 상태로 관리하고 있던 숙소 관련 데이터 초기화)
 * useMediaQuery 커스텀 훅을 사용하여 반응형 버튼 구현
 
+#### Code
 <details>
   <summary>AccommodationRegistrationButton.tsx</summary>
 
@@ -219,6 +220,256 @@ export function useMediaQuery(query: string): boolean {
 
   return matches;
 }
+
+  ```
+</details>
+
+### ✔ 숙소별 예약 객실 현황 조회
+* 예약 상태 필터링 (예약 완료, 사용 중, 이용 완료)
+* 예약 내역 리스트 (테이블)
+* Pagination (페이지네이션) - 쿼리스트링(페이지수, 예약상태)을 활용한 API 통신
+
+#### Code
+<details>
+  <summary>RoomFilter.tsx</summary>
+
+  ```typescript
+interface RoomFilterProps {
+  setRoomList: Dispatch<SetStateAction<RoomDataType[]>>;
+}
+
+export default function RoomFilter({ setRoomList }: RoomFilterProps) {
+  const originalRoomList = useRecoilValue(originalRoomListState);
+  const selectedHouseId = useRecoilValue(selectedAccommodationIdState);
+  const [roomListTotalPage, setRoomListTotalPage] = useRecoilState(roomListTotalPageState);
+  const [roomListTotalElement, setRoomListTotalElement] = useRecoilState(roomListTotalElementState);
+  const originalRoomListTotalPage = useRecoilValue(originalRoomListTotalPageState);
+
+  const { responseData, sendRequest } = useAuthorizedRequest<any>({});
+
+  const [roomListPageNumber, setRoomListPageNumber] = useRecoilState(roomListPageState);
+  const [roomReservationStatus, setRoomReservationStatus] = useRecoilState(roomReservationStatusState);
+
+  const handleBadgeClick = async (status: string) => {
+    if (roomReservationStatus === status) {
+      setRoomList(originalRoomList);
+      setRoomReservationStatus('USING');
+      setRoomListTotalPage(originalRoomListTotalPage);
+      setRoomListPageNumber(0);
+    } else {
+      setRoomReservationStatus(status);
+      setRoomListPageNumber(0);
+      try {
+        await sendRequest({
+          url: `/user/reservations/houses/${selectedHouseId}?page=0&reservationStatus=${status}`,
+        });
+      } catch (err) {
+        console.log(err);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!responseData) {
+      return setRoomList([]);
+    }
+    if (responseData.isSuccess) {
+      setRoomList(responseData.result.reservationList);
+      setRoomListTotalPage(responseData.result.totalPage);
+      setRoomListTotalElement(responseData.result.totalElements);
+    }
+  }, [responseData]);
+
+  return (
+    <StyledFilterContainer>
+      <StyledBadgeContainer active={roomReservationStatus === 'COMPLETE'} onClick={() => handleBadgeClick('COMPLETE')}>
+        {roomReservationStatus === 'COMPLETE' && <CheckMark />}
+        <StatusBadge status="COMPLETE"></StatusBadge>
+      </StyledBadgeContainer>
+      <StyledBadgeContainer active={roomReservationStatus === 'USING'} onClick={() => handleBadgeClick('USING')}>
+        {roomReservationStatus === 'USING' && <CheckMark />}
+        <StatusBadge status="USING"></StatusBadge>
+      </StyledBadgeContainer>
+      <StyledBadgeContainer active={roomReservationStatus === 'FINISHED'} onClick={() => handleBadgeClick('FINISHED')}>
+        {roomReservationStatus === 'FINISHED' && <CheckMark />}
+        <StatusBadge status="FINISHED"></StatusBadge>
+      </StyledBadgeContainer>
+    </StyledFilterContainer>
+  );
+}
+
+  ```
+</details>
+
+<details>
+  <summary>RoomList.tsx</summary>
+
+  ```typescript
+interface RoomListProps {
+  data: RoomDataType[];
+}
+
+export default function RoomList({ data }: RoomListProps) {
+  return (
+    <StyledRoomContainer>
+      <StyledThead>
+        <StyledTr>
+          <th>객실이름</th>
+          <th>사진</th>
+          <th>상태</th>
+          <th>예약자성함</th>
+          <th>인원</th>
+          <th>전화번호</th>
+          <th>체크인시간</th>
+          <th>체크아웃시간</th>
+        </StyledTr>
+      </StyledThead>
+
+      {data.length < 1 ? (
+        <tbody>
+          <StyledBlankTr>
+            <StyledBlankTd colSpan={8}>객실 예약 내역이 없습니다.</StyledBlankTd>
+          </StyledBlankTr>
+        </tbody>
+      ) : (
+        <tbody>
+          {data.map((room, idx) => {
+            return <RoomItem key={`room${idx}`} data={room} />;
+          })}
+        </tbody>
+      )}
+    </StyledRoomContainer>
+  );
+}
+
+  ```
+</details>
+
+<details>
+  <summary>RoomItem.tsx</summary>
+
+  ```typescript
+interface RoomItemProps {
+  data: RoomDataType;
+}
+
+export default function RoomItem({ data }: RoomItemProps) {
+  return (
+    <StyledItemContainer>
+      <StyledTd>{data.roomName}</StyledTd>
+      <StyledTd>
+        <StyledImg src={data.roomImageUrl} />
+      </StyledTd>
+      <StyledTd>
+        <StatusBadge status={data.reservationStatus} />
+      </StyledTd>
+      <StyledTd>{data.personName}</StyledTd>
+      <StyledTd>{data.peopleCount}</StyledTd>
+      <StyledTd>{data.phoneNumber}</StyledTd>
+      <StyledTd>{data.checkInDate}</StyledTd>
+      <StyledTd>{data.checkOutDate}</StyledTd>
+    </StyledItemContainer>
+  );
+}
+
+  ```
+</details>
+
+<details>
+  <summary>RoomListPagination.tsx</summary>
+
+  ```typescript
+export default function RoomListPagination({ setRoomList }: RoomListPaginationProps) {
+  const selectedHouseId = useRecoilValue(selectedAccommodationIdState);
+  const roomReservationStatus = useRecoilValue(roomReservationStatusState);
+
+  const { responseData, sendRequest } = useAuthorizedRequest<any>({});
+
+  const [roomListTotalPage, setRoomListTotalPage] = useRecoilState(roomListTotalPageState);
+
+  const [roomListPageNumber, setRoomListPageNumber] = useRecoilState(roomListPageState);
+  const [currentPageRange, setCurrentPageRange] = useState<number[]>([]);
+
+  const pageArr = Array.from({ length: roomListTotalPage }).map((_, idx) => idx + 1);
+
+  const getPageRange = (start: number, end: number, arr: number[]) => {
+    return arr.slice(start, end);
+  };
+
+  const getPrevPageNumber = async () => {
+    if (roomListPageNumber === 0) return;
+    if (roomListPageNumber % 10 === 0) {
+      setCurrentPageRange(getPageRange(roomListPageNumber - 10, roomListPageNumber, pageArr));
+    }
+    setRoomListPageNumber(preState => preState - 1);
+
+    try {
+      await sendRequest({
+        url: `/user/reservations/houses/${selectedHouseId}?page=${
+          roomListPageNumber - 1
+        }&reservationStatus=${roomReservationStatus}`,
+      });
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  const getCurrentPageNumber = (value: number) => async () => {
+    setRoomListPageNumber(value);
+    try {
+      await sendRequest({
+        url: `/user/reservations/houses/${selectedHouseId}?page=${value}&reservationStatus=${roomReservationStatus}`,
+      });
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  const getNextPageNumber = async () => {
+    if (roomListPageNumber === roomListTotalPage - 1) return;
+    if ((roomListPageNumber + 1) % 10 === 0) {
+      setCurrentPageRange(getPageRange(roomListPageNumber + 1, roomListPageNumber + 10, pageArr));
+    }
+    setRoomListPageNumber(preState => preState + 1);
+    try {
+      await sendRequest({
+        url: `/user/reservations/houses/${selectedHouseId}?page=${
+          roomListPageNumber + 1
+        }&reservationStatus=${roomReservationStatus}`,
+      });
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  useEffect(() => {
+    setCurrentPageRange(getPageRange(0, 10, pageArr));
+  }, [roomListTotalPage]);
+
+  useEffect(() => {
+    if (!responseData) return;
+    if (responseData?.isSuccess) {
+      setRoomListTotalPage(responseData.result.totalPage);
+      return setRoomList(responseData.result.reservationList);
+    }
+  }, [roomListPageNumber, responseData, setRoomList]);
+
+  return (
+    <StyledPaginationContainer>
+      <StyledButton onClick={getPrevPageNumber}>{'<'}</StyledButton>
+
+      {currentPageRange.map((value, idx) => {
+        return (
+          <StyledPageNumber onClick={getCurrentPageNumber(idx)} isSelected={roomListPageNumber === idx} key={idx}>
+            {value}
+          </StyledPageNumber>
+        );
+      })}
+      <StyledButton onClick={getNextPageNumber}>{'>'}</StyledButton>
+    </StyledPaginationContainer>
+  );
+}
+
 
   ```
 </details>
