@@ -2,7 +2,7 @@
 
 ## ✔ 숙소 등록 단계별 과정 구현
 * recoil로 단계별 페이지 숫자 전역 상태 관리 - page 컴포넌트에서 switch문으로 각 page contents 컴포넌트 렌더링
-* 숙소 등록 과정 시각화를 위한 gauge bar 
+* 숙소 등록 과정 시각화를 위한 gauge bar - 전역상태값과 css transition, transform을 활용
 
 ### Code
 
