@@ -123,8 +123,16 @@ export function useMediaQuery(query: string): boolean {
 <br>
 
 ## ✔ 숙소 기본 정보
-* 스크롤 메뉴 - useRef hook과 window.scrollTo를 활용해서 해당 메뉴로 이동 구현
-*  
+* 스크롤 메뉴 - useRef hook과 window.scrollTo()를 활용해서 해당 메뉴로 이동 구현
+* 사진, 숙소 정보(이름, 타입, 설명), 편의시설, 위치, 객실 각 항목 수정 기능 (REST API - PATCH 요청)
+
+  * 사진 - 업로드, 변경, 삭제 (별도 옵션 모달을 통해 구현)
+  * 숙소 정보 - **타입** 라디오박스 역할의 버튼 생성,  **이름과 설명** textarea onChange 이벤트 호출 시, 잦은 상태 변화를 막기위해 debounce 적용
+  * 편의시설 - 체크박스 버튼 형식 구현
+  * 위치 - 입력한 주소로 부터 위도, 경도 얻는 유틸 함수 구현 (구글 API geocode 객체 메서드 활용)
+  * 객실 - 사진 업로드 및 삭제, 페이지네이션
+
+
 ### Code
 <details>
   <summary>HostingManageMain.tsx</summary>
@@ -305,4 +313,247 @@ export default function HostingManageMain() {
 }
 
   ```
+</details>
+
+<details>
+<summary>AccommodationInfoItem.tsx</summary>
+```typescript
+
+export default function AccommodationInfoItem({
+  Ref,
+  label,
+  children,
+  editContents,
+  houseId,
+}: AccommodationInfoItemProps) {
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const { sendRequest, responseData } = useAuthorizedRequest<any>({});
+  const { sendRequest: editedSendRequest, responseData: editedResponseData } = useAuthorizedRequest<any>({});
+
+  const [originalAccommodationData, setOriginalAccommodationData] = useRecoilState(originalAccommodationDataState);
+  const [originalRoomData, setOriginalRoomData] = useRecoilState(originalRoomDataState);
+  const [originalPatchHouseReq, setOriginalPatchHouseReq] = useRecoilState(originalPatchHouseReqState);
+
+  const [accommodationData, setAccommodationData] = useRecoilState(accommodationDataState);
+  const [roomData, setRoomData] = useRecoilState(roomDataState);
+  const [patchHouseReq, setPatchHouseReq] = useRecoilState(patchHouseReqState);
+  const formData = useRecoilValue(formDataState);
+
+  const openCloseEditComponent = () => {
+    setAccommodationData(originalAccommodationData);
+    setRoomData(originalRoomData);
+    setPatchHouseReq(originalPatchHouseReq);
+
+    setIsOpen(preState => !preState);
+  };
+
+  const dataPatch = async () => {
+    const newFormData = new FormData();
+    formData.forEach((value, key) => {
+      newFormData.append(key, value);
+    });
+
+    if (accommodationData.houseImages.length < 5) {
+      alert('숙소 사진을 5장 등록해주세요.');
+      return;
+    }
+
+    newFormData.delete('patchHouseReq');
+
+    newFormData.append('patchHouseReq', new Blob([JSON.stringify(patchHouseReq)], { type: 'application/json' }));
+
+    try {
+      await sendRequest({ url: `/user/houses/${houseId}`, method: 'PATCH', body: newFormData });
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  useEffect(() => {
+    if (!responseData) return;
+
+    const fetchData = async () => {
+      try {
+        await editedSendRequest({ url: `/api/houses/${houseId}`, method: 'POST' });
+      } catch (err) {
+        console.log(err);
+      }
+    };
+
+    if (responseData.isSuccess) {
+      fetchData();
+      alert('숙소 수정이 완료되었습니다.');
+      setOriginalAccommodationData(accommodationData);
+      setIsOpen(preState => !preState);
+    } else {
+      alert('숙소 수정을 하지못했습니다.');
+    }
+  }, [responseData]);
+
+  useEffect(() => {
+    if (!editedResponseData) return;
+    if (editedResponseData.isSuccess) {
+      setAccommodationData(editedResponseData.result.house);
+      setRoomData(editedResponseData.result.rooms);
+      setOriginalAccommodationData(editedResponseData.result.house);
+      setOriginalRoomData(editedResponseData.result.rooms);
+
+      const { name, type, options, contents, postCode, sido, sigungu, fullAddress, lat, lng }: AccommodationData =
+        editedResponseData.result.house;
+      const option = { wifi: false, pc: false, parking: false, bbq: false };
+      if (options.length > 0) {
+        options.forEach((v, i) => (option[v] = true));
+      }
+
+      const newPatchData = {
+        name,
+        type,
+        option,
+        contents,
+        address: { postCode, sido, sigungu, fullAddress, lat, lng },
+        patchImageReqs: [],
+      };
+
+      setPatchHouseReq(newPatchData);
+      setOriginalPatchHouseReq(newPatchData);
+    }
+  }, [editedResponseData]);
+
+  return (
+    <StyledItemContainer ref={Ref}>
+      <StyledItemHeader>
+        <StyledLabel>{label}</StyledLabel>
+        <StyledEdit onClick={openCloseEditComponent}>수정</StyledEdit>
+      </StyledItemHeader>
+      {isOpen ? (
+        <StyledEditContainer>
+          <StyledEditHeader>
+            <div />
+            <StyledCloseIcon onClick={openCloseEditComponent} />
+          </StyledEditHeader>
+          <>{editContents}</>
+          <StyledEditFooter>
+            <StyledCancelButton onClick={openCloseEditComponent}>취소</StyledCancelButton>
+            <StyledEditButton onClick={dataPatch}>저장하기</StyledEditButton>
+          </StyledEditFooter>
+        </StyledEditContainer>
+      ) : (
+        <>{children}</>
+      )}
+    </StyledItemContainer>
+  );
+}
+
+
+```
+</details>
+
+<details>
+<summary>AccommodationEditPicture.tsx</summary>
+```typescript
+interface AccommodationEditPictureProps {
+  images: Array<string>;
+}
+
+export default function AccommodationEditPicture({ images }: AccommodationEditPictureProps) {
+  const [accommodationData, setAccommodationData] = useRecoilState(accommodationDataState);
+  const [patchHouseReq, setPatchHouseReq] = useRecoilState(patchHouseReqState);
+  const [formData, setFormData] = useRecoilState(formDataState);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const addPicture = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files;
+    if (file?.[0]) {
+      const imageDataValues = Array.from(formData.getAll('houseImages'));
+      const newFormData = new FormData();
+      formData.forEach((value, key) => {
+        newFormData.append(key, value);
+      });
+
+      try {
+        const result = (await imageReader(file[0])) as string;
+
+        const newAccommodationData = { ...accommodationData };
+        newAccommodationData.houseImages = [...newAccommodationData.houseImages];
+
+        const newPatchHouseReq = { ...patchHouseReq };
+        newPatchHouseReq.patchImageReqs = [...newPatchHouseReq.patchImageReqs];
+
+        newAccommodationData.houseImages.push(result);
+        imageDataValues.push(file[0]);
+        newPatchHouseReq.patchImageReqs.push({
+          imageCount: newAccommodationData.houseImages.length,
+          imageStatus: 'ADD',
+        });
+
+        newFormData.delete('houseImages');
+        imageDataValues.forEach(value => newFormData.append('houseImages', value));
+
+        setFormData(newFormData);
+        setAccommodationData(newAccommodationData);
+        setPatchHouseReq(newPatchHouseReq);
+      } catch (err) {
+        console.log(err);
+      }
+    }
+  };
+
+  const resetFileInput = () => {
+    if (inputRef.current) {
+      inputRef.current.value = '';
+    }
+  };
+
+  return (
+    <StyledGridDiv>
+      {images.map((image, idx) => {
+        return (
+          <StyledContainer key={idx}>
+            <ImageOption index={idx} />
+            <StyledImage src={image} alt="이미지" />
+          </StyledContainer>
+        );
+      })}
+      {images.length < 5 && (
+        <StyledContainer>
+          <StyledLastImgIcon />
+          <StyledPlusLabel htmlFor="fileLast"></StyledPlusLabel>
+          <StyledPlusInput
+            ref={inputRef}
+            id="fileLast"
+            type="file"
+            accept="image/*"
+            onChange={addPicture}
+            onClick={resetFileInput}
+          ></StyledPlusInput>
+          <StyledLastContentSubTitle>추가</StyledLastContentSubTitle>
+        </StyledContainer>
+      )}
+    </StyledGridDiv>
+  );
+}
+```
+</details>
+
+<details>
+<summary>imageReader.ts</summary>
+```typescript
+const imageReader = (file: Blob | null) => {
+  return new Promise((resolve, reject) => {
+    const fileReader = new FileReader();
+    if (file) fileReader.readAsDataURL(file);
+
+    fileReader.onload = () => {
+      resolve(fileReader.result);
+    };
+
+    fileReader.onerror = error => {
+      reject(error);
+    };
+  });
+};
+
+export default imageReader;
+```
 </details>
