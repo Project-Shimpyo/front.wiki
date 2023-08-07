@@ -88,7 +88,7 @@ const StyledButton = styled.button<StyledButtonProps>`
   ```
 </details>
 <details>
-  <summary>AccommodationFilter.tsx</summary>
+  <summary>useMediaQuery.ts</summary>
 
   ```typescript
 import { useEffect, useState } from 'react';
