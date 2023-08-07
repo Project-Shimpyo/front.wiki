@@ -679,3 +679,310 @@ export default function ImageOption({ index }: ImageOptionProps) {
 }
 ```
 </details>
+
+<details>
+<summary>AccommodationEditContents.tsx</summary>
+
+```typescript
+export default function AccommodationEditContents() {
+  const [accommodationData, setAccommodationData] = useRecoilState(accommodationDataState);
+  const [patchHouseReq, setPatchHouseReq] = useRecoilState(patchHouseReqState);
+
+  const typeList: (keyof AccommodationType)[] = ['MOTEL', 'HOTEL', 'PENSION', 'GUEST'];
+  const [selectedType, setSelectedType] = useState<keyof AccommodationType>();
+
+  const changeAccommodationType = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const value = (e.target as HTMLInputElement).value as keyof AccommodationType;
+    setSelectedType(value);
+
+    const newAccommodationData = { ...accommodationData, type: value };
+    setAccommodationData(newAccommodationData);
+
+    const newPatchHouseReq = { ...patchHouseReq, type: value };
+    setPatchHouseReq(newPatchHouseReq);
+  };
+
+  const changeText = debounce((e: ChangeEvent<HTMLTextAreaElement>) => {
+    if (e.target.name === 'name') {
+      const newAccommodation = { ...accommodationData, name: e.target.value.replace(/\r\n|\r|\n/g, ' ') };
+      setAccommodationData(newAccommodation);
+      const newPatchHouseReq = { ...patchHouseReq, name: e.target.value.replace(/\r\n|\r|\n/g, ' ') };
+      setPatchHouseReq(newPatchHouseReq);
+    }
+
+    if (e.target.name === 'contents') {
+      const newAccommodation = { ...accommodationData, contents: e.target.value };
+      setAccommodationData(newAccommodation);
+      const newPatchHouseReq = { ...patchHouseReq, contents: e.target.value };
+      setPatchHouseReq(newPatchHouseReq);
+    }
+  }, 10);
+
+  return (
+    <StyledEditContentsContainer>
+      <StyledEditContent>
+        <StyledContentsTitle>타입</StyledContentsTitle>
+        <StyledTypeButtonContainer>
+          {typeList.map((type, idx) => {
+            return (
+              <StyledButtonDiv key={idx}>
+                <StyledItemButton
+                  value={type}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={type === selectedType}
+                  onClick={changeAccommodationType}
+                >
+                  {AccommodationIconMap[type]}
+                  <StyledItemName>{AccommodationNameMap[type]}</StyledItemName>
+                </StyledItemButton>
+              </StyledButtonDiv>
+            );
+          })}
+        </StyledTypeButtonContainer>
+      </StyledEditContent>
+
+      <StyledEditContent>
+        <StyledContentsTitle>숙소이름</StyledContentsTitle>
+        <StyledTextBox name="name" defaultValue={accommodationData.name} onChange={changeText}></StyledTextBox>
+      </StyledEditContent>
+
+      <StyledEditContent>
+        <StyledContentsTitle>숙소설명</StyledContentsTitle>
+        <StyledTextBox name="contents" defaultValue={accommodationData.contents} onChange={changeText}></StyledTextBox>
+      </StyledEditContent>
+    </StyledEditContentsContainer>
+  );
+}
+```
+</details>
+
+<details>
+<summary>AccommodationEditAmenity.tsx</summary>
+
+```typescript
+export default function AccommodationEditAmenity() {
+  const [accommodationData, setAccommodationData] = useRecoilState(accommodationDataState);
+  const [patchHouseReq, setPatchHouseReq] = useRecoilState(patchHouseReqState);
+
+  const amenityList: (keyof AmenityType)[] = ['pc', 'wifi', 'parking', 'bbq'];
+
+  const changeAmenity = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const value = (e.target as HTMLInputElement).value as keyof AmenityType;
+
+    const newAccommodationData = { ...accommodationData };
+    newAccommodationData.options = [...newAccommodationData.options];
+
+    if (newAccommodationData.options.includes(value)) {
+      const index = newAccommodationData.options.indexOf(value);
+      newAccommodationData.options.splice(index, 1);
+    } else {
+      newAccommodationData.options.push(value);
+    }
+
+    const newPatchHouseReq = { ...patchHouseReq };
+    newPatchHouseReq.option = { ...newPatchHouseReq.option };
+    newPatchHouseReq.option[value] = !newPatchHouseReq.option[value];
+
+    setAccommodationData(newAccommodationData);
+    setPatchHouseReq(newPatchHouseReq);
+  };
+
+  return (
+    <StyledAmenityContainer>
+      {amenityList.map((amenity, idx) => {
+        return (
+          <StyledAmenityDiv key={idx}>
+            <StyledItemButton
+              value={amenity}
+              type="button"
+              role="checkbox"
+              aria-checked={accommodationData.options.includes(amenity)}
+              onClick={changeAmenity}
+            >
+              {AmenityIconMap[amenity]}
+              <StyledTextContainer>
+                <StyledItemName>{AmenityNameMap[amenity]}</StyledItemName>
+              </StyledTextContainer>
+            </StyledItemButton>
+          </StyledAmenityDiv>
+        );
+      })}
+    </StyledAmenityContainer>
+  );
+}
+```
+</details>
+
+<details>
+<summary>AccommodationEditAddress.tsx</summary>
+
+```typescript
+export default function AddressInputContents() {
+  const [accommodationData, setAccommodationData] = useRecoilState(accommodationDataState);
+  const [patchHouseReq, setPatchHouseReq] = useRecoilState(patchHouseReqState);
+
+  const [isFocused, setIsFocused] = useState<FocusList>({
+    sido: false,
+    sigungu: false,
+    fullAddress: false,
+    postCode: false,
+  });
+
+  const handleInputFocus = (e: FocusEvent<HTMLInputElement>) => {
+    const newIsFocused = { ...isFocused };
+    newIsFocused[e.target.id] = true;
+    setIsFocused(newIsFocused);
+  };
+
+  const handleInputBlur = (e: FocusEvent<HTMLInputElement>) => {
+    const newIsBlur = { ...isFocused };
+
+    if (!e.target.value) {
+      newIsBlur[e.target.id] = false;
+      setIsFocused(newIsBlur);
+    }
+  };
+
+  const handleOnChangeAddress = async (e: ChangeEvent<HTMLInputElement>) => {
+    const updatedField = e.target.id;
+    const updatedValue = e.target.value;
+
+    setAccommodationData(preAccommodationData => ({
+      ...preAccommodationData,
+      [updatedField]: updatedValue,
+    }));
+
+    setPatchHouseReq(prePatchHouseReq => ({
+      ...prePatchHouseReq,
+      address: {
+        ...prePatchHouseReq.address,
+        [updatedField]: updatedValue,
+      },
+    }));
+
+    if (updatedField === 'fullAddress') {
+      try {
+        const res = await getLatLngFromAddress(updatedField);
+        setPatchHouseReq(prevPatchHouseReq => ({
+          ...prevPatchHouseReq,
+          address: {
+            ...prevPatchHouseReq.address,
+            lat: res?.lat as number,
+            lng: res?.lng as number,
+          },
+        }));
+        setAccommodationData(preAccommodationData => ({
+          ...preAccommodationData,
+          lat: res?.lat as number,
+          lng: res?.lng as number,
+        }));
+      } catch (err) {
+        console.log(err);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const checkInitialValue = () => {
+      const newIsFocused = { ...isFocused };
+      if (accommodationData.sido) newIsFocused.sido = true;
+      if (accommodationData.sigungu) newIsFocused.sigungu = true;
+      if (accommodationData.postCode) newIsFocused.postCode = true;
+      if (accommodationData.fullAddress) newIsFocused.fullAddress = true;
+      setIsFocused(newIsFocused);
+    };
+    checkInitialValue();
+  }, []);
+
+  return (
+    <StyledContainer>
+      <StyledInputContainer>
+        <StyledRowContainer>
+          <StyledLabel htmlFor="sido" focused={isFocused.sido}>
+            도/특별･광역시
+          </StyledLabel>
+          <StyledInput
+            id="sido"
+            defaultValue={accommodationData.sido}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
+            onChange={handleOnChangeAddress}
+          />
+        </StyledRowContainer>
+        <StyledRowContainer>
+          <StyledLabel htmlFor="sigungu" focused={isFocused.sigungu}>
+            시/군/구
+          </StyledLabel>
+          <StyledInput
+            id="sigungu"
+            defaultValue={accommodationData.sigungu}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
+            onChange={handleOnChangeAddress}
+          />
+        </StyledRowContainer>
+        <StyledRowContainer>
+          <StyledLabel htmlFor="fullAddress" focused={isFocused.fullAddress}>
+            전체주소
+          </StyledLabel>
+          <StyledInput
+            id="fullAddress"
+            defaultValue={accommodationData.fullAddress}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
+            onChange={handleOnChangeAddress}
+          />
+        </StyledRowContainer>
+
+        <StyledRowContainer>
+          <StyledLabel htmlFor="postCode" focused={isFocused.postCode}>
+            우편번호
+          </StyledLabel>
+          <StyledInput
+            id="postCode"
+            defaultValue={accommodationData.postCode}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
+            onChange={handleOnChangeAddress}
+          />
+        </StyledRowContainer>
+      </StyledInputContainer>
+    </StyledContainer>
+  );
+}
+
+```
+</details>
+
+<details>
+<summary>AccommodationEditAddress.tsx</summary>
+
+```typescript
+
+import axios from 'axios';
+
+interface Location {
+  lat: number;
+  lng: number;
+}
+
+export const getLatLngFromAddress = async (address: string): Promise<Location | null> => {
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${
+      process.env.REACT_APP_GOOGLE_API_KEY
+    }`;
+    const response = await axios.get(url);
+    const data = response.data;
+    const location = data.results[0]?.geometry.location;
+    const latitude = location?.lat;
+    const longitude = location?.lng;
+    return { lat: latitude, lng: longitude };
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+```
+</details>
