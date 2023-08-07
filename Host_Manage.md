@@ -317,6 +317,7 @@ export default function HostingManageMain() {
 
 <details>
 <summary>AccommodationInfoItem.tsx</summary>
+
 ```typescript
 
 export default function AccommodationInfoItem({
@@ -450,6 +451,7 @@ export default function AccommodationInfoItem({
 
 <details>
 <summary>AccommodationEditPicture.tsx</summary>
+
 ```typescript
 interface AccommodationEditPictureProps {
   images: Array<string>;
@@ -538,6 +540,7 @@ export default function AccommodationEditPicture({ images }: AccommodationEditPi
 
 <details>
 <summary>imageReader.ts</summary>
+
 ```typescript
 const imageReader = (file: Blob | null) => {
   return new Promise((resolve, reject) => {
@@ -555,5 +558,124 @@ const imageReader = (file: Blob | null) => {
 };
 
 export default imageReader;
+
+```
+</details>
+
+<details>
+<summary>ImageOption.tsx</summary>
+
+```typescript
+interface ImageOptionProps {
+  index: number;
+}
+
+export default function ImageOption({ index }: ImageOptionProps) {
+  const [isClicked, setIsClicked] = useState<boolean>(false);
+
+  const [accommodationData, setAccommodationData] = useRecoilState(accommodationDataState);
+  const [patchHouseReq, setPatchHouseReq] = useRecoilState(patchHouseReqState);
+  const [formData, setFormData] = useRecoilState(formDataState);
+
+  const divRef = useRef<HTMLDivElement>(null);
+
+  const handleOnClick = (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    setIsClicked(preState => !preState);
+  };
+
+  const deleteImage = (index: number) => () => {
+    setIsClicked(false);
+
+    const newAccommodationData = { ...accommodationData };
+    newAccommodationData.houseImages = [...newAccommodationData.houseImages];
+
+    const newPatchHouseReq = { ...patchHouseReq };
+    newPatchHouseReq.patchImageReqs = [...newPatchHouseReq.patchImageReqs];
+
+    newAccommodationData.houseImages.splice(index, 1);
+    newPatchHouseReq.patchImageReqs.push({ imageCount: index, imageStatus: 'DELETE' });
+
+    const newFormData = new FormData();
+    formData.forEach((value, key) => {
+      newFormData.append(key, value);
+    });
+
+    newFormData.delete('houseImages');
+
+    setFormData(newFormData);
+    setAccommodationData(newAccommodationData);
+    setPatchHouseReq(newPatchHouseReq);
+    setIsClicked(false);
+  };
+
+  const editImage = (index: number) => async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files;
+    setIsClicked(true);
+    if (file?.[0]) {
+      const imageDataValues = Array.from(formData.getAll('houseImages'));
+      const newFormData = new FormData();
+      formData.forEach((value, key) => {
+        newFormData.append(key, value);
+      });
+
+      try {
+        const result = (await imageReader(file[0])) as string;
+
+        const newAccommodationData = { ...accommodationData };
+        newAccommodationData.houseImages = [...newAccommodationData.houseImages];
+
+        const newPatchHouseReq = { ...patchHouseReq };
+        newPatchHouseReq.patchImageReqs = [...newPatchHouseReq.patchImageReqs];
+
+        newAccommodationData.houseImages.splice(index, 1, result);
+        imageDataValues.splice(index, 1, file[0]);
+        newPatchHouseReq.patchImageReqs.push({ imageCount: index, imageStatus: 'MODIFY' });
+
+        newFormData.delete('houseImages');
+        imageDataValues.forEach(value => newFormData.append('houseImages', value));
+
+        setFormData(newFormData);
+        setAccommodationData(newAccommodationData);
+        setPatchHouseReq(newPatchHouseReq);
+
+        setIsClicked(false);
+      } catch (err) {
+        console.log(err);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (e: Event) => {
+      if (divRef.current && !divRef.current.contains(e.target as Node)) {
+        setIsClicked(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+    };
+  }, []);
+
+  return (
+    <StyledRelativeDiv ref={divRef}>
+      <StyledBtn onMouseDown={handleOnClick}>
+        <SlOptions />
+      </StyledBtn>
+
+      {isClicked && (
+        <StyledOptionContainer>
+          <StyledOption>
+            <StyleLabel htmlFor="editFile">수정하기</StyleLabel>
+            <StyledInput onChange={editImage(index)} id="editFile" type="file" accept="image/*" />
+          </StyledOption>
+          <StyledOption onClick={deleteImage(index)}>삭제</StyledOption>
+        </StyledOptionContainer>
+      )}
+    </StyledRelativeDiv>
+  );
+}
 ```
 </details>
