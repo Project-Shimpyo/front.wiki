@@ -1,10 +1,8 @@
 # 📌 주요 기능
 
 ## ✔ 숙소 등록 단계별 과정 구현
-* recoil로 단계별 페이지 숫자 전역 상태 관리 - page 컴포넌트에서 switch문으로 각 page contents 컴포넌트 return (렌더링) 
-* 
-   *  
-   * 
+* recoil로 단계별 페이지 숫자 전역 상태 관리 - page 컴포넌트에서 switch문으로 각 page contents 컴포넌트 렌더링
+* 숙소 등록 과정 시각화를 위한 gauge bar 
 
 ### Code
 
@@ -60,6 +58,91 @@ export default function Accommodation() {
     </StyledContainer>
   );
 }
+  ```
+</details>
+<details>
+  <summary>StepBar.tsx</summary>
+
+  ```typescript
+interface StepProps {
+  stepOne?: number;
+  stepTwo?: number;
+  stepThree?: number;
+  progress: number;
+}
+
+export default function StepBar() {
+  const gauge = useRecoilValue(stepGaugeSelector) as number[];
+
+  const [stepOne, setStepOne] = useState<number>(0);
+  const [stepTwo, setStepTwo] = useState<number>(0);
+  const [stepThree, setStepThree] = useState<number>(0);
+  const [stepFour, setStepFour] = useState<number>(0);
+
+  const progress = Math.floor((gauge[1] / gauge[2]) * 100);
+
+  useEffect(() => {
+    if (gauge[0] === 1) {
+      setStepOne(progress);
+      setStepTwo(0);
+      setStepThree(0);
+      setStepFour(0);
+    } else if (gauge[0] === 2) {
+      setStepOne(100);
+      setStepTwo(progress);
+      setStepThree(0);
+      setStepFour(0);
+    } else if (gauge[0] === 3) {
+      setStepOne(100);
+      setStepTwo(100);
+      setStepThree(progress);
+      setStepFour(0);
+    } else if (gauge[0] === 4) {
+      setStepOne(100);
+      setStepTwo(100);
+      setStepThree(100);
+      setStepFour(progress);
+    }
+  }, [progress, gauge]);
+
+  return (
+    <Container>
+      <Step>
+        <Progress stepOne={stepOne} progress={progress}></Progress>
+      </Step>
+      <Step>
+        <Progress stepTwo={stepTwo} progress={progress}></Progress>
+      </Step>
+      <Step>
+        <Progress stepThree={stepThree} progress={progress}></Progress>
+      </Step>
+      <Step>
+        <Progress stepThree={stepFour} progress={progress}></Progress>
+      </Step>
+    </Container>
+  );
+}
+  ```
+</details>
+<details>
+  <summary></summary>
+
+  ```typescript
+
+  ```
+</details>
+<details>
+  <summary></summary>
+
+  ```typescript
+
+  ```
+</details>
+<details>
+  <summary></summary>
+
+  ```typescript
+
   ```
 </details>
 
