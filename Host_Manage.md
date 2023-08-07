@@ -956,7 +956,7 @@ export default function AddressInputContents() {
 </details>
 
 <details>
-<summary>AccommodationEditAddress.tsx</summary>
+<summary>getLatLngFromAddress.ts</summary>
 
 ```typescript
 
