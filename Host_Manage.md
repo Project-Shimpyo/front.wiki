@@ -986,3 +986,148 @@ export const getLatLngFromAddress = async (address: string): Promise<Location | 
 
 ```
 </details>
+
+<details>
+<summary>getLatLngFromAddress.ts</summary>
+
+```typescript
+export default function RoomInfoItem({ Ref, label, children, editContents, houseId }: RoomInfoItemProps) {
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const { sendRequest, responseData } = useAuthorizedRequest<any>({});
+  const { sendRequest: editedSendRequest, responseData: editedResponseData } = useAuthorizedRequest<any>({});
+
+  const [originalRoomData, setOriginalRoomData] = useRecoilState(originalRoomDataState);
+
+  const [roomData, setRoomData] = useRecoilState(roomDataState);
+  const formData = useRecoilValue(formDataState);
+  const [currentRoomDataIndex, setCurrentRoomDataIndex] = useRecoilState(currentRoomDataIndexState);
+  const [patchRoomData, setPatchRoomData] = useRecoilState(patchRoomReqState);
+
+  const openCloseEditComponent = () => {
+    if (isOpen) {
+      setRoomData(originalRoomData);
+      setCurrentRoomDataIndex(0);
+      setIsOpen(false);
+    } else {
+      setCurrentRoomDataIndex(0);
+      setIsOpen(true);
+    }
+  };
+
+  const prevMove = () => {
+    if (currentRoomDataIndex === 0) return;
+    setCurrentRoomDataIndex(preState => preState - 1);
+  };
+
+  const nextMove = () => {
+    if (currentRoomDataIndex === roomData.length - 1) return;
+    setCurrentRoomDataIndex(preState => preState + 1);
+  };
+
+  const dataPatch = async () => {
+    const newFormData = new FormData();
+    formData.forEach((value, key) => {
+      newFormData.append(key, value);
+    });
+
+    const { name, price, minPeople, maxPeople, bedCount, bedroomCount, bathroomCount, totalCount, checkIn, checkOut } =
+      roomData[currentRoomDataIndex];
+
+    const newPatchRoomReq = {
+      ...patchRoomData,
+      name,
+      price,
+      minPeople,
+      maxPeople,
+      bedCount,
+      bedroomCount,
+      bathroomCount,
+      totalCount,
+      checkIn,
+      checkOut,
+    };
+
+    newFormData.delete('patchRoomReq');
+    newFormData.append('patchRoomReq', new Blob([JSON.stringify(newPatchRoomReq)], { type: 'application/json' }));
+    setPatchRoomData(newPatchRoomReq);
+    try {
+      await sendRequest({
+        url: `/user/rooms/${roomData[currentRoomDataIndex].roomId}`,
+        method: 'PATCH',
+        body: newFormData,
+      });
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  useEffect(() => {
+    if (!responseData) return;
+
+    const fetchData = async () => {
+      try {
+        await editedSendRequest({ url: `/api/houses/${houseId}`, method: 'POST' });
+      } catch (err) {
+        console.log(err);
+      }
+    };
+
+    if (responseData.isSuccess) {
+      fetchData();
+      setOriginalRoomData(roomData);
+
+      const newPatchRoomReq = { ...patchRoomData };
+      newPatchRoomReq.patchImageReqs = [];
+      setPatchRoomData(newPatchRoomReq);
+
+      alert('객실 수정이 완료되었습니다.');
+      setIsOpen(preState => !preState);
+    } else {
+      alert('객실 수정을 하지못했습니다.');
+    }
+  }, [responseData]);
+
+  useEffect(() => {
+    if (!editedResponseData) return;
+    if (editedResponseData.isSuccess) {
+      setRoomData(editedResponseData.result.rooms);
+      setOriginalRoomData(editedResponseData.result.rooms);
+    }
+  }, [editedResponseData]);
+
+  return (
+    <StyledItemContainer ref={Ref}>
+      <StyledItemHeader>
+        <StyledLabel>{label}</StyledLabel>
+        <StyledEdit onClick={openCloseEditComponent}>수정</StyledEdit>
+      </StyledItemHeader>
+      {isOpen ? (
+        <StyledEditContainer>
+          <StyledEditHeader>
+            <div />
+            <StyledCloseIcon size={40} onClick={openCloseEditComponent} />
+          </StyledEditHeader>
+          <>{editContents}</>
+          <StyledEditFooter>
+            <StyledCancelButton onClick={openCloseEditComponent}>취소</StyledCancelButton>
+            <StyledPageNationDiv>
+              <StyledMoveButton onClick={prevMove}>
+                <GrPrevious size={20} />
+              </StyledMoveButton>
+              {`${currentRoomDataIndex + 1} / ${roomData.length}`}
+              <StyledMoveButton onClick={nextMove}>
+                <GrNext size={20} />
+              </StyledMoveButton>
+            </StyledPageNationDiv>
+            <StyledEditButton onClick={dataPatch}>저장하기</StyledEditButton>
+          </StyledEditFooter>
+        </StyledEditContainer>
+      ) : (
+        <>{children}</>
+      )}
+    </StyledItemContainer>
+  );
+}
+
+```
+</details>
